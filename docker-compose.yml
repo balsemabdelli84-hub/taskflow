@@ -1,0 +1,50 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-taskflow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-taskflow_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-taskflow}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      retries: 10
+    networks: [taskflow-net]
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:-taskflow}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-taskflow_dev}
+      PGDATABASE: ${POSTGRES_DB:-taskflow}
+    ports:
+      - "${BACKEND_PORT:-3001}:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 5s
+      retries: 10
+    networks: [taskflow-net]
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "${FRONTEND_PORT:-8088}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks: [taskflow-net]
+    restart: unless-stopped
+
+networks:
+  taskflow-net:
+
+volumes:
+  db-data:
