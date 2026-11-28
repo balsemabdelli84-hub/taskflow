@@ -1,0 +1,56 @@
+name: CI-CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Tests du backend
+        working-directory: backend
+        run: npm ci && npm test
+      - name: Build du frontend
+        working-directory: frontend
+        run: npm ci && npm run build
+
+  integration:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Lancer l'application
+        run: docker compose up -d --build --wait
+      - name: Tester les trois services
+        run: |
+          curl --fail --retry 5 --retry-all-errors http://localhost:8088
+          curl --fail -X POST http://localhost:8088/api/tasks -H "Content-Type: application/json" -d '{"title":"test CI"}'
+          curl --fail http://localhost:8088/api/tasks | grep "test CI"
+      - name: Afficher les logs
+        if: always()
+        run: docker compose logs
+
+  publish:
+    needs: integration
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    env:
+      USER_HUB: ${{ secrets.DOCKERHUB_USERNAME }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Connexion à Docker Hub
+        run: echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "$USER_HUB" --password-stdin
+      - name: Construire et publier les images
+        run: |
+          for service in backend frontend; do
+            image="$USER_HUB/taskflow-$service"
+            docker build -t "$image:latest" -t "$image:${{ github.sha }}" ./$service
+            docker push --all-tags "$image"
+          done
