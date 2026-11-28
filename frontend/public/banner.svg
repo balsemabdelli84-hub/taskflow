@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 180">
+  <defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#4f46e5"/><stop offset="1" stop-color="#ec4899"/></linearGradient></defs>
+  <rect width="600" height="180" fill="url(#g)"/>
+  <circle cx="520" cy="30" r="90" fill="#fff" opacity=".12"/>
+  <rect x="390" y="35" width="130" height="115" rx="12" fill="#fff"/>
+  <g stroke="#4f46e5" stroke-width="6" fill="none" stroke-linecap="round">
+    <path d="M408 65l8 8 14-16M408 96l8 8 14-16M408 127l8 8 14-16"/>
+    <path d="M448 66h52M448 97h40M448 128h48" opacity=".35"/>
+  </g>
+  <text x="35" y="88" font-family="sans-serif" font-size="30" font-weight="bold" fill="#fff">Organisez vos journées</text>
+  <text x="35" y="120" font-family="sans-serif" font-size="18" fill="#fff">Une tâche à la fois</text>
+</svg>
